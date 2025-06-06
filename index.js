@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const jwt = require('jsonwebtoken');
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 
 const app = express();
@@ -9,7 +10,27 @@ app.get("/", (req, res) => res.send("Express on Vercel"));
 
 // Middleware
 app.use(express.json());
-app.use(cors())
+app.use(cors({
+    origin: 'http://localhost:5173',
+    credentials: true
+}));
+
+
+// JWT Middleware
+function verifyToken(req, res, next) {
+    const token = req.headers.authorization?.split(' ')[1];
+    if (!token) {
+        return res.status(401).send({ error: 'Unauthorized access' });
+    }
+
+    jwt.verify(token, process.env.JWT_SECRET_KEY, (err, decoded) => {
+        if (err) {
+            return res.status(403).send({ error: 'Forbidden access' });
+        }
+        req.user = decoded;
+        next();
+    });
+}
 
 
 
@@ -38,6 +59,13 @@ async function run() {
             const result = await articlesCollection.insertOne(postData);
             res.send(result);
         });
+
+        app.get('/my-articles/:email', async (req, res) => {
+            const email = req.params.email;
+            const articles = await articlesCollection.find({ userEmail: email }).toArray();
+            res.send(articles);
+        });
+
 
 
 
