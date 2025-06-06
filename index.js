@@ -46,6 +46,7 @@ async function run() {
 
         const database = client.db('articlesDB');
         const articlesCollection = database.collection('articles');
+        const articleCommentCollection = database.collection('comment');
 
         app.post('/jwt', (req, res) => {
             const user = { email: req.body.email }
@@ -104,6 +105,125 @@ async function run() {
                 res.status(500).send({ message: 'Server error.' });
             }
         });
+
+        //======================
+        // Get single item ===================================================================================>>
+        app.get('/details/:id', async (req, res) => {
+            const id = req.params.id;
+            const result = await articlesCollection.findOne({ _id: new ObjectId(id) });
+            res.send(result);
+        });
+
+
+
+
+        //===========================
+
+
+         // Get comments for a product
+        app.get('/articles/:id/comments', async (req, res) => {
+            try {
+                const { id } = req.params;
+                const comments = await articleCommentCollection.find({ articleId: id }).toArray();
+                res.send(comments);
+            } catch (error) {
+                res.status(500).send({ error: 'Failed to fetch comments' });
+            }
+        });
+
+
+        // Add comment
+        app.post('/articles/:id/comments', async (req, res) => {
+            try {
+                const { id } = req.params;
+                const comment = req.body;
+
+                if (!comment.user || !comment.text) {
+                    return res.status(400).send({ error: 'Missing required fields' });
+                }
+
+                comment.articleId = id;
+                comment.createdAt = new Date();
+                comment.rating = parseInt(comment.rating) || 5;
+
+                const result = await articleCommentCollection.insertOne(comment);
+                res.send(result);
+            } catch (error) {
+                res.status(500).send({ error: 'Failed to add comment' });
+            }
+        });
+
+        // Like/unlike article
+        app.patch('/articles/:id/like', async (req, res) => {
+            try {
+                const { id } = req.params;
+                const { action, userEmail } = req.body;
+
+                const update = action === 'like'
+                    ? { $addToSet: { likedBy: userEmail } }
+                    : { $pull: { likedBy: userEmail } };
+
+                const result = await articlesCollection.updateOne(
+                    { _id: new ObjectId(id) },
+                    update
+                );
+
+                res.send(result);
+            } catch (error) {
+                res.status(500).send({ error: 'Failed to update like status' });
+            }
+        });
+
+        // Update comment
+        app.put('/articles/:articleId/comments/:commentId', async (req, res) => {
+            try {
+                const { articleId, commentId } = req.params;
+                const { text } = req.body;
+
+                if (!text) {
+                    return res.status(400).send({ error: 'Comment text is required' });
+                }
+
+                const result = await articleCommentCollection.updateOne(
+                    { _id: new ObjectId(commentId), articleId },
+                    { $set: { text, updatedAt: new Date() } }
+                );
+
+                if (result.matchedCount === 0) {
+                    return res.status(404).send({ error: 'Comment not found' });
+                }
+
+                res.send(result);
+            } catch (error) {
+                res.status(500).send({ error: 'Failed to update comment' });
+            }
+        });
+
+        // Delete comment
+        app.delete('/articles/:articleId/comments/:commentId', async (req, res) => {
+            try {
+                const { articleId, commentId } = req.params;
+
+                const comment = await articleCommentCollection.findOne({
+                    _id: new ObjectId(commentId),
+                    articleId
+                });
+
+                if (!comment) {
+                    return res.status(404).send({ error: 'Comment not found' });
+                }
+
+                const result = await articleCommentCollection.deleteOne({
+                    _id: new ObjectId(commentId),
+                    articleId
+                });
+
+                res.send(result);
+            } catch (error) {
+                res.status(500).send({ error: 'Failed to delete comment' });
+            }
+        });
+
 
 
 
