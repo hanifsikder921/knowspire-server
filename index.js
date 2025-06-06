@@ -16,8 +16,7 @@ app.use(cors({
 }));
 
 
-// JWT Middleware
-function verifyToken(req, res, next) {
+function verifyJWT(req, res, next) {
     const token = req.headers.authorization?.split(' ')[1];
     if (!token) {
         return res.status(401).send({ error: 'Unauthorized access' });
@@ -31,7 +30,6 @@ function verifyToken(req, res, next) {
         next();
     });
 }
-
 
 
 const client = new MongoClient(process.env.MONGODB_URI, {
@@ -49,6 +47,18 @@ async function run() {
         const database = client.db('articlesDB');
         const articlesCollection = database.collection('articles');
 
+        app.post('/jwt', (req, res) => {
+            const user = { email: req.body.email }
+            console.log(user);
+            // token Cration
+            const token = jwt.sign(user, process.env.JWT_SECRET_KEY, {
+                expiresIn: '7d',
+            })
+            res.send({ token, message: 'jwt Created' })
+
+        })
+
+
         app.get('/articles', async (req, res) => {
             const allarticles = await articlesCollection.find().toArray();
             res.send(allarticles);
@@ -61,10 +71,43 @@ async function run() {
         });
 
         app.get('/my-articles/:email', async (req, res) => {
-            const email = req.params.email;
-            const articles = await articlesCollection.find({ userEmail: email }).toArray();
-            res.send(articles);
+            try {
+                const authHeader = req?.headers?.authorization;
+
+                if (!authHeader || !authHeader.startsWith('Bearer ')) {
+                    return res.status(401).send({ message: 'Unauthorized access. Token missing or invalid.' });
+                }
+
+                const token = authHeader.split(' ')[1];
+
+                jwt.verify(token, process.env.JWT_SECRET_KEY, async (err, decoded) => {
+                    if (err) {
+                        console.log('JWT verification error:', err);
+                        return res.status(403).send({ message: 'Forbidden access. Invalid token.' });
+                    }
+
+                    const email = req.params.email;
+
+                    // ✅ Token valid হলে তবেই data fetch
+                    if (decoded?.email !== email) {
+                        return res.status(403).send({ message: 'Forbidden. Email mismatch.' });
+                    }
+
+                    const filter = { authorEmail: email };
+                    const articles = await articlesCollection.find(filter).toArray();
+                    console.log(articles);
+                    res.send(articles);
+                });
+
+            } catch (error) {
+                console.error('Server error:', error);
+                res.status(500).send({ message: 'Server error.' });
+            }
         });
+
+
+
+
 
 
 
