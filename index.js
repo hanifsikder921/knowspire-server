@@ -132,7 +132,7 @@ async function run() {
         //===========================
 
 
-        // Get comments for a product
+        // Get comments for a article====================================>
         app.get('/articles/:id/comments', async (req, res) => {
             try {
                 const { id } = req.params;
