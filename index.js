@@ -237,7 +237,7 @@ async function run() {
         });
 
 
-        // Delete item ==========================================================================================>>
+        // Delete item =================================================================================>>
         app.delete('/articles/:id', async (req, res) => {
             const id = req.params.id;
             const result = await articlesCollection.deleteOne({ _id: new ObjectId(id) });
