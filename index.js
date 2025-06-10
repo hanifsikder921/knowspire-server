@@ -50,7 +50,7 @@ async function run() {
 
         app.post('/jwt', (req, res) => {
             const user = { email: req.body.email }
-            console.log(user);
+            // console.log(user);
             // token Cration
             const token = jwt.sign(user, process.env.JWT_SECRET_KEY, {
                 expiresIn: '7d',
@@ -115,12 +115,24 @@ async function run() {
         });
 
 
+        // Update full item ===================================================================================>>
+        app.put('/articles/:id', async (req, res) => {
+            const id = req.params.id;
+            const updatedItem = req.body;
+            const result = await articlesCollection.updateOne(
+                { _id: new ObjectId(id) },
+                { $set: updatedItem }
+            );
+            res.send(result);
+        });
+
+
 
 
         //===========================
 
 
-         // Get comments for a product
+        // Get comments for a product
         app.get('/articles/:id/comments', async (req, res) => {
             try {
                 const { id } = req.params;
@@ -144,7 +156,7 @@ async function run() {
 
                 comment.articleId = id;
                 comment.createdAt = new Date();
-                comment.rating = parseInt(comment.rating) || 5;
+               
 
                 const result = await articleCommentCollection.insertOne(comment);
                 res.send(result);
@@ -224,6 +236,13 @@ async function run() {
             }
         });
 
+
+        // Delete item ==========================================================================================>>
+        app.delete('/articles/:id', async (req, res) => {
+            const id = req.params.id;
+            const result = await articlesCollection.deleteOne({ _id: new ObjectId(id) });
+            res.send(result);
+        });
 
 
 
