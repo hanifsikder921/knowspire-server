@@ -115,7 +115,7 @@ async function run() {
         });
 
 
-        // Update full item ===================================================================================>>
+        // Update full item =====================================================================================>>
         app.put('/articles/:id', async (req, res) => {
             const id = req.params.id;
             const updatedItem = req.body;
