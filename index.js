@@ -107,7 +107,7 @@ async function run() {
         });
 
         //======================
-        // Get single item ===================================================================================>>
+        // Get single item =======================================================================================>>
         app.get('/details/:id', async (req, res) => {
             const id = req.params.id;
             const result = await articlesCollection.findOne({ _id: new ObjectId(id) });
