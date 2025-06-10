@@ -186,7 +186,7 @@ async function run() {
             }
         });
 
-        // Update comment
+        // Update comment====================================================>>
         app.put('/articles/:articleId/comments/:commentId', async (req, res) => {
             try {
                 const { articleId, commentId } = req.params;
