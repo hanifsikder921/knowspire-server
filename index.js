@@ -211,7 +211,7 @@ async function run() {
             }
         });
 
-        // Delete comment
+        // Delete comment=========================================================>
         app.delete('/articles/:articleId/comments/:commentId', async (req, res) => {
             try {
                 const { articleId, commentId } = req.params;
