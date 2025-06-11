@@ -11,7 +11,7 @@ app.get("/", (req, res) => res.send("Express on Vercel"));
 // Middleware
 app.use(express.json());
 app.use(cors({
-    origin: 'http://localhost:5173',
+    origin: 'https://knowspire-49d88.web.app',
     credentials: true
 }));
 
